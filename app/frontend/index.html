@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EnergiSense</title>
+
+    <!-- Tailwind CSS (Play CDN) with a dark / green theme -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              base: "#020617",   // slate-950
+              panel: "#0f172a",  // slate-900
+              accent: "#10b981", // emerald-500
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- React 18 UMD -->
+    <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+
+    <!-- Babel Standalone: transpiles the JSX in app.jsx directly in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Chart.js UMD -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 antialiased">
+    <div id="root"></div>
+
+    <!-- Babel Standalone fetches and transforms this external script over HTTP -->
+    <script type="text/babel" src="./app.jsx"></script>
+  </body>
+</html>

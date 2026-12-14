@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.py[cod]
+app/backend/uploads/*.csv
+app/backend/energisense.db
+app/ml/models/*.joblib
+app/ml/models/metadata.json

@@ -1,0 +1,19 @@
+{
+	"nodes":[
+		{"id":"8c0f85b946322f1b","x":40,"y":30,"width":400,"height":50,"type":"file","file":"Problem.md"},
+		{"id":"99d8cf8e7b8853f4","x":40,"y":-160,"width":400,"height":50,"type":"file","file":"MVP Scope.md"},
+		{"id":"35e2365e23cb98d1","x":-600,"y":-110,"width":400,"height":50,"type":"file","file":"ML Pipeline.md"},
+		{"id":"a00e69df8b0219f3","x":560,"y":-160,"width":400,"height":50,"type":"file","file":"Architecture.md"},
+		{"id":"c02268bbe5606ed6","x":560,"y":135,"width":400,"height":50,"type":"file","file":"Workflow.md"},
+		{"id":"18217597f08509c5","x":-600,"y":135,"width":400,"height":50,"type":"file","file":"Recommendations Engine.md"},
+		{"id":"9e937dcca4f6057b","x":40,"y":280,"width":400,"height":50,"type":"file","file":"Resources Needed.md"}
+	],
+	"edges":[
+		{"id":"c2fa937924d44c89","fromNode":"18217597f08509c5","fromSide":"right","toNode":"8c0f85b946322f1b","toSide":"left"},
+		{"id":"f7c310319a1709bd","fromNode":"35e2365e23cb98d1","fromSide":"right","toNode":"8c0f85b946322f1b","toSide":"left"},
+		{"id":"49b9e5602be854b7","fromNode":"99d8cf8e7b8853f4","fromSide":"bottom","toNode":"8c0f85b946322f1b","toSide":"top"},
+		{"id":"7e93415f3ac2471c","fromNode":"a00e69df8b0219f3","fromSide":"left","toNode":"8c0f85b946322f1b","toSide":"right"},
+		{"id":"c55e97095f24a818","fromNode":"9e937dcca4f6057b","fromSide":"top","toNode":"8c0f85b946322f1b","toSide":"bottom"},
+		{"id":"2613291df0458692","fromNode":"c02268bbe5606ed6","fromSide":"left","toNode":"8c0f85b946322f1b","toSide":"right"}
+	]
+}
