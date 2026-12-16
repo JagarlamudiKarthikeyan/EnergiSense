@@ -10,9 +10,31 @@ const EMPTY_SUMMARY = { total_kwh: 0, estimated_cost: 0, peak_hour: 0, buildings
 const EMPTY_PREDICTION = { target_date: "", predicted_kwh: 0, by_building: [], note: "estimated" };
 const EMPTY_ANOMALIES = { anomalies: [] };
 const EMPTY_RECOMMENDATIONS = { recommendations: [] };
+const EMPTY_SUSTAINABILITY = {
+  total_kwh: 0,
+  estimated_cost: 0,
+  solar_kwh: 0,
+  grid_kwh: 0,
+  renewable_share_pct: 0,
+  estimated_emissions_kg: 0,
+  estimated_emissions_avoided_kg: 0,
+  note: "estimated",
+};
 
-const ENDPOINTS = ["/summary", "/prediction", "/anomalies", "/recommendations"];
-const FALLBACKS = [EMPTY_SUMMARY, EMPTY_PREDICTION, EMPTY_ANOMALIES, EMPTY_RECOMMENDATIONS];
+const ENDPOINTS = [
+  "/summary",
+  "/prediction",
+  "/anomalies",
+  "/recommendations",
+  "/sustainability",
+];
+const FALLBACKS = [
+  EMPTY_SUMMARY,
+  EMPTY_PREDICTION,
+  EMPTY_ANOMALIES,
+  EMPTY_RECOMMENDATIONS,
+  EMPTY_SUSTAINABILITY,
+];
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const asNumber = (value, fallback = 0) => {
@@ -90,6 +112,20 @@ function normalizeRecommendations(data) {
         estimated_saving_kwh: asNumber(item.estimated_saving_kwh),
       };
     }),
+  };
+}
+
+function normalizeSustainability(data) {
+  const raw = asObject(data);
+  return {
+    total_kwh: asNumber(raw.total_kwh),
+    estimated_cost: asNumber(raw.estimated_cost),
+    solar_kwh: asNumber(raw.solar_kwh),
+    grid_kwh: asNumber(raw.grid_kwh),
+    renewable_share_pct: asNumber(raw.renewable_share_pct),
+    estimated_emissions_kg: asNumber(raw.estimated_emissions_kg),
+    estimated_emissions_avoided_kg: asNumber(raw.estimated_emissions_avoided_kg),
+    note: asString(raw.note, "estimated"),
   };
 }
 
@@ -350,6 +386,52 @@ function RecommendationsList({ recommendations }) {
   );
 }
 
+function SustainabilityCard({ sustainability }) {
+  return (
+    <section className="rounded-lg border border-slate-700/60 bg-slate-800/60 p-5 shadow-lg shadow-black/20">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-white">Sustainability report</h2>
+        <span className="font-mono text-[11px] uppercase tracking-wider text-slate-500">sustainability</span>
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">total_kwh</p>
+          <p className="mt-1 text-lg font-semibold text-white">{formatNumber(sustainability.total_kwh, 1)} kWh</p>
+        </div>
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">estimated_cost</p>
+          <p className="mt-1 text-lg font-semibold text-white">{formatNumber(sustainability.estimated_cost, 2)} INR</p>
+        </div>
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">renewable_share_pct</p>
+          <p className="mt-1 text-lg font-semibold text-emerald-300">{formatNumber(sustainability.renewable_share_pct, 1)}%</p>
+        </div>
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">solar_kwh</p>
+          <p className="mt-1 text-lg font-semibold text-white">{formatNumber(sustainability.solar_kwh, 1)} kWh</p>
+        </div>
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">grid_kwh</p>
+          <p className="mt-1 text-lg font-semibold text-white">{formatNumber(sustainability.grid_kwh, 1)} kWh</p>
+        </div>
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">estimated_emissions_kg</p>
+          <p className="mt-1 text-lg font-semibold text-rose-400">{formatNumber(sustainability.estimated_emissions_kg, 1)} kg CO2e</p>
+        </div>
+        <div className="rounded-md border border-slate-700/60 bg-slate-900/40 p-3">
+          <p className="text-xs uppercase tracking-wider text-slate-400">estimated_emissions_avoided_kg</p>
+          <p className="mt-1 text-lg font-semibold text-emerald-400">{formatNumber(sustainability.estimated_emissions_avoided_kg, 1)} kg CO2e</p>
+        </div>
+      </div>
+
+      <p className="mt-4 text-xs italic text-slate-500">
+        All values are estimated. Emission factor: 0.82 kg CO2/kWh. Solar generation reduces grid draw and avoided emissions.
+      </p>
+    </section>
+  );
+}
+
 function UploadCard({ uploadMessage, uploading, onUpload }) {
   const [file, setFile] = useState(null);
   const inputRef = useRef(null);
@@ -414,6 +496,7 @@ function App() {
   const [prediction, setPrediction] = useState(EMPTY_PREDICTION);
   const [anomalies, setAnomalies] = useState(EMPTY_ANOMALIES);
   const [recommendations, setRecommendations] = useState(EMPTY_RECOMMENDATIONS);
+  const [sustainability, setSustainability] = useState(EMPTY_SUSTAINABILITY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
@@ -438,6 +521,7 @@ function App() {
     setPrediction(normalizePrediction(valueAt(1)));
     setAnomalies(normalizeAnomalies(valueAt(2)));
     setRecommendations(normalizeRecommendations(valueAt(3)));
+    setSustainability(normalizeSustainability(valueAt(4)));
 
     const failed = results
       .map((result, index) => {
@@ -555,6 +639,7 @@ function App() {
             </section>
 
             <AnomaliesTable anomalies={anomalies} />
+            <SustainabilityCard sustainability={sustainability} />
             <RecommendationsList recommendations={recommendations} />
           </main>
         )}

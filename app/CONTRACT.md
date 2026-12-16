@@ -1,6 +1,6 @@
 # EnergiSense — Shared Contract
 
-**Read-only for all stack agents.** Project root: `/media/karthik/New Volume/Projects/EnergiSense`
+**Read-only for all stack agents.** Project root: repository root (this file's parent's parent).
 
 ## 1. CSV schema (`data/sample_energy.csv`)
 Columns (required marked `*`):
@@ -18,6 +18,7 @@ Optional columns must be tolerated if missing. `timestamp` is ISO `YYYY-MM-DD HH
 | `GET` | `/api/prediction` | `{"target_date": str, "predicted_kwh": float, "by_building": [{"building": str, "predicted_kwh": float}], "note": "estimated"}` |
 | `GET` | `/api/anomalies` | `{"anomalies": [{"building": str, "timestamp": str, "kwh": float, "score": float, "reason": str, "status": "possible"}]}` |
 | `GET` | `/api/recommendations` | `{"recommendations": [{"building": str, "time_slot": str, "action": str, "rationale": str, "estimated_saving_kwh": float}]}` |
+| `GET` | `/api/sustainability` | `{"total_kwh": float, "estimated_cost": float, "solar_kwh": float, "grid_kwh": float, "renewable_share_pct": float, "estimated_emissions_kg": float, "estimated_emissions_avoided_kg": float, "note": "estimated"}` |
 
 All numbers must be JSON-serializable plain `float`/`int`. Empty results must still return the exact keys above.
 

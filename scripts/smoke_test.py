@@ -82,6 +82,26 @@ def main() -> None:
         "recommendation keys",
     )
     print(f"       recommendations shown: {len(recs['recommendations'])}")
+
+    sust = get_json("/api/sustainability")
+    check(
+        set(sust) >= {
+            "total_kwh",
+            "estimated_cost",
+            "solar_kwh",
+            "grid_kwh",
+            "renewable_share_pct",
+            "estimated_emissions_kg",
+            "estimated_emissions_avoided_kg",
+            "note",
+        },
+        "GET /api/sustainability keys",
+    )
+    check(
+        0 <= sust["renewable_share_pct"] <= 100,
+        "GET /api/sustainability renewable_share_pct range",
+    )
+    print(f"       sustainability: solar={sust['solar_kwh']}kWh grid={sust['grid_kwh']}kWh share={sust['renewable_share_pct']}%")
     print("ALL CHECKS PASSED")
 
 

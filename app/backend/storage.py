@@ -91,6 +91,22 @@ def init_db() -> None:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS idx_readings_building_ts ON readings(building, timestamp)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_anomalies_building_ts ON anomalies(building, timestamp)")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sustainability (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    total_kwh REAL,
+                    estimated_cost REAL,
+                    solar_kwh REAL,
+                    grid_kwh REAL,
+                    renewable_share_pct REAL,
+                    estimated_emissions_kg REAL,
+                    estimated_emissions_avoided_kg REAL,
+                    note TEXT,
+                    created_at TEXT
+                )
+                """
+            )
             conn.commit()
     except Exception as exc:
         print(f"[storage] init_db failed: {exc}")
@@ -266,3 +282,36 @@ def save_recommendations(recommendations: dict[str, Any]) -> None:
             conn.commit()
     except Exception as exc:
         print(f"[storage] save_recommendations failed: {exc}")
+
+
+def save_sustainability(payload: dict[str, Any]) -> None:
+    """Persist sustainability response payload. Never raises."""
+    try:
+        if not isinstance(payload, dict):
+            return
+        init_db()
+        with _connect() as conn:
+            conn.execute("DELETE FROM sustainability")
+            conn.execute(
+                """
+                INSERT INTO sustainability (
+                    total_kwh, estimated_cost, solar_kwh, grid_kwh,
+                    renewable_share_pct, estimated_emissions_kg,
+                    estimated_emissions_avoided_kg, note, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    _safe_float(payload.get("total_kwh", 0.0)),
+                    _safe_float(payload.get("estimated_cost", 0.0)),
+                    _safe_float(payload.get("solar_kwh", 0.0)),
+                    _safe_float(payload.get("grid_kwh", 0.0)),
+                    _safe_float(payload.get("renewable_share_pct", 0.0)),
+                    _safe_float(payload.get("estimated_emissions_kg", 0.0)),
+                    _safe_float(payload.get("estimated_emissions_avoided_kg", 0.0)),
+                    str(payload.get("note", "")),
+                    _utc_now(),
+                ),
+            )
+            conn.commit()
+    except Exception as exc:
+        print(f"[storage] save_sustainability failed: {exc}")

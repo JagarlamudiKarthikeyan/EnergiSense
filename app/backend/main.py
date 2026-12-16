@@ -6,6 +6,7 @@ Endpoints (contract):
 - GET /api/prediction
 - GET /api/anomalies
 - GET /api/recommendations
+- GET /api/sustainability
 
 The app loads the default sample dataset at startup. Uploaded CSVs are saved to
 app/backend/uploads/current.csv and become the active in-memory dataset.
@@ -65,6 +66,20 @@ def _empty_anomalies() -> dict[str, Any]:
 def _empty_recommendations() -> dict[str, Any]:
     """Return a contract-valid empty recommendations response."""
     return {"recommendations": []}
+
+
+def _empty_sustainability(note: str = "estimated") -> dict[str, Any]:
+    """Return a contract-valid empty sustainability response."""
+    return {
+        "total_kwh": 0.0,
+        "estimated_cost": 0.0,
+        "solar_kwh": 0.0,
+        "grid_kwh": 0.0,
+        "renewable_share_pct": 0.0,
+        "estimated_emissions_kg": 0.0,
+        "estimated_emissions_avoided_kg": 0.0,
+        "note": note,
+    }
 
 
 def _get_df() -> pd.DataFrame:
@@ -253,3 +268,41 @@ def get_recommendations() -> dict[str, Any]:
     except Exception as exc:
         print(f"[recommendations] generation failed: {exc}")
         return _empty_recommendations()
+
+
+@app.get("/api/sustainability")
+def get_sustainability() -> dict[str, Any]:
+    """Return sustainability metrics for the current dataset.
+
+    Uses emission factor 0.82 kg CO2/kWh:
+    - estimated_emissions_kg = grid_kwh * 0.82
+    - estimated_emissions_avoided_kg = solar_kwh * 0.82
+    - renewable_share_pct = 100 * solar_kwh / total_kwh (0 when total_kwh == 0)
+    All figures are estimated.
+    """
+    df = _get_df()
+    if df is None or df.empty:
+        return _empty_sustainability(note="no data")
+
+    total_kwh = float(df["kwh"].sum()) if "kwh" in df.columns else 0.0
+    estimated_cost = float(df["cost"].sum()) if "cost" in df.columns else 0.0
+    solar_kwh = float(df["solar_kwh"].sum()) if "solar_kwh" in df.columns else 0.0
+    grid_kwh = float(df["grid_kwh"].sum()) if "grid_kwh" in df.columns else 0.0
+
+    EMISSION_FACTOR_KG_PER_KWH = 0.82
+    renewable_share_pct = (100.0 * solar_kwh / total_kwh) if total_kwh > 0 else 0.0
+    estimated_emissions_kg = grid_kwh * EMISSION_FACTOR_KG_PER_KWH
+    estimated_emissions_avoided_kg = solar_kwh * EMISSION_FACTOR_KG_PER_KWH
+
+    result = {
+        "total_kwh": round(total_kwh, 3),
+        "estimated_cost": round(estimated_cost, 3),
+        "solar_kwh": round(solar_kwh, 3),
+        "grid_kwh": round(grid_kwh, 3),
+        "renewable_share_pct": round(renewable_share_pct, 3),
+        "estimated_emissions_kg": round(estimated_emissions_kg, 3),
+        "estimated_emissions_avoided_kg": round(estimated_emissions_avoided_kg, 3),
+        "note": "estimated",
+    }
+    _safe_save("save_sustainability", storage.save_sustainability, result)
+    return result
