@@ -1,5 +1,11 @@
 # EnergiSense
 
+![Python](https://img.shields.io/badge/Python-3.12+-blue?logo=python)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.135-green?logo=fastapi)
+![React](https://img.shields.io/badge/React-18-61dafb?logo=react)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.8-orange?logo=scikit-learn)
+![MIT License](https://img.shields.io/badge/License-MIT-yellow)
+
 EnergiSense is a campus energy intelligence dashboard that turns raw electricity CSV data into **demand forecasts**, **possible wastage alerts**, and **actionable solar/grid recommendations**.
 
 Built as a solo end-to-end project: data schema, backend API, ML pipeline, rule engine, and frontend dashboard.
@@ -11,6 +17,7 @@ Built as a solo end-to-end project: data schema, backend API, ML pipeline, rule 
 - **Forecast next-day demand** using a Random Forest baseline (time-based holdout).
 - **Flag possible wastage** using Isolation Forest + transparent after-hours/holiday rules.
 - **Recommend actions** (solar-window load shifting, peak shaving, investigation alerts) with honest *estimated* savings.
+- **Sustainability report** — solar vs grid share, estimated CO2 emissions and avoided emissions.
 - **Persist results** in SQLite for the current dataset.
 
 ## Tech stack
@@ -18,6 +25,21 @@ Built as a solo end-to-end project: data schema, backend API, ML pipeline, rule 
 - **Backend:** Python, FastAPI, pandas, SQLite
 - **ML:** scikit-learn (Random Forest Regressor, Isolation Forest), joblib
 - **Data:** synthetic campus dataset generator (60 days, hourly, 4 buildings)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    CSV[Energy CSV / sample data] --> API[FastAPI Backend]
+    API --> PROC[pandas Cleaning & Aggregation]
+    PROC --> DB[(SQLite Storage)]
+    PROC --> ML[ML Pipeline<br/>Random Forest + Isolation Forest]
+    ML --> REC[Rule-Based<br/>Recommendations]
+    ML --> SUST[Sustainability Report]
+    REC --> DASH[React + Tailwind Dashboard]
+    SUST --> DASH
+    DB --> DASH
+```
 
 ## Project structure
 ```text
@@ -28,10 +50,11 @@ EnergiSense/
 │   ├── recommendations/  # Transparent rule-based recommendation engine
 │   └── frontend/         # No-build dashboard (index.html + app.jsx)
 ├── data/                 # Sample CSV + generator
-├── docs/                 # Project brief + dashboard screenshot
+├── docs/                 # Project brief, architecture, demo, API examples
 ├── scripts/              # Dev runner, smoke test, pitch deck generator
 ├── obsidian/             # Project notes / planning vault
 ├── app/CONTRACT.md       # API + data contract
+├── .github/workflows/    # CI smoke test
 └── README.md
 ```
 
@@ -39,9 +62,11 @@ EnergiSense/
 > Python 3.10+ required. The frontend uses CDN scripts (internet needed on first load).
 
 ```bash
-cd "/media/karthik/New Volume/Projects/EnergiSense"
+# Clone
+git clone https://github.com/JagarlamudiKarthikeyan/EnergiSense.git
+cd EnergiSense
 
-# 1) Create env + install deps (if .venv is not present)
+# 1) Create env + install deps
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
@@ -58,8 +83,8 @@ bash scripts/run_dev.sh
 
 Manual run:
 ```bash
-ROOT="/media/karthik/New Volume/Projects/EnergiSense"
-"$ROOT/.venv/bin/python" -m uvicorn app.backend.main:app --app-dir "$ROOT" --host 127.0.0.1 --port 8000
+ROOT="$(pwd)"
+.venv/bin/python -m uvicorn app.backend.main:app --app-dir "$ROOT" --host 127.0.0.1 --port 8000
 python3 -m http.server 3000 --directory "$ROOT/app/frontend"
 ```
 
@@ -71,6 +96,7 @@ python3 -m http.server 3000 --directory "$ROOT/app/frontend"
 | GET | `/api/prediction` | Next-day demand forecast (estimated) |
 | GET | `/api/anomalies` | Possible wastage/anomaly flags |
 | GET | `/api/recommendations` | Rule-based energy-saving actions |
+| GET | `/api/sustainability` | Solar vs grid share, estimated CO2 emissions |
 
 See [`app/CONTRACT.md`](app/CONTRACT.md) for exact response shapes.
 
@@ -82,13 +108,13 @@ Sample dataset: `data/sample_energy.csv` (5,760 rows, 2026-08-01 to 2026-09-29, 
 
 ## Model notes
 - **Prediction:** Random Forest trained on engineered time/lag/rolling features with a 7-day time-based holdout.
-- **Current demo metrics:** MAE **0.48 kWh**, RMSE **1.11 kWh** (on the synthetic demo dataset).
+- **Demo metrics:** MAE **0.48 kWh**, RMSE **1.11 kWh** (on the synthetic demo dataset).
 - **Anomalies:** Isolation Forest + readable reasons (after-hours spike, holiday usage, statistical outlier). Outputs are labeled **possible** until verified.
 - **Recommendations:** transparent rules (not a black box). Savings/emissions are **estimated**.
+- **Sustainability:** Emission factor 0.82 kg CO2/kWh. All figures are estimated.
 
 ## Verify
 ```bash
-cd "/media/karthik/New Volume/Projects/EnergiSense"
 # start API first, then:
 .venv/bin/python scripts/smoke_test.py
 ```
