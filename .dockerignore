@@ -1,0 +1,9 @@
+.venv
+__pycache__/
+*.py[cod]
+.git
+.github
+obsidian
+app/backend/uploads/*.csv
+app/backend/energisense.db
+.DS_Store

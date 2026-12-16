@@ -81,6 +81,13 @@ bash scripts/run_dev.sh
 - Dashboard: `http://localhost:3000`
 - API docs: `http://localhost:8000/docs`
 
+Single-service mode (same URL for dashboard + API, useful for deployment):
+
+```bash
+.venv/bin/python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000
+# open http://127.0.0.1:8000
+```
+
 Manual run:
 ```bash
 ROOT="$(pwd)"
@@ -117,7 +124,14 @@ Sample dataset: `data/sample_energy.csv` (5,760 rows, 2026-08-01 to 2026-09-29, 
 ```bash
 # start API first, then:
 .venv/bin/python scripts/smoke_test.py
+# or against a deployed URL:
+ENERGISENSE_BASE_URL=https://your-app.example.com .venv/bin/python scripts/smoke_test.py
 ```
+
+## Deploy
+- See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for Render/Railway/Docker deployment.
+- `render.yaml` is included for one-click Render Blueprint deploy (single service serving dashboard + API).
+- Health check: `GET /api/health`
 
 ## Portfolio notes
 This repo is intentionally honest about scope:

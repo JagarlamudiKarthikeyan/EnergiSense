@@ -2,7 +2,11 @@
  * EnergiSense frontend — no-build React 18 app.
  * Loaded as text/babel by Babel Standalone from index.html.
  */
-const API_BASE = "http://localhost:8000/api";
+const API_BASE =
+  window.ENERGISENSE_API_BASE ||
+  (location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? "http://localhost:8000/api"
+    : `${location.origin}/api`);
 const { useState, useEffect, useRef } = React;
 
 /* Empty structures always mirror the keys in CONTRACT.md. */

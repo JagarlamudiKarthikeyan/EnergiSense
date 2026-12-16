@@ -22,6 +22,8 @@ from typing import Any
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import storage
 from .processing import load_csv, summary as build_summary
@@ -31,6 +33,7 @@ PROJECT_ROOT = APP_DIR.parent.parent
 DEFAULT_CSV_PATH = PROJECT_ROOT / "data" / "sample_energy.csv"
 UPLOADS_DIR = APP_DIR / "uploads"
 CURRENT_UPLOAD_PATH = UPLOADS_DIR / "current.csv"
+FRONTEND_DIR = PROJECT_ROOT / "app" / "frontend"
 
 app = FastAPI(title="EnergiSense API", version="0.1.0")
 app.add_middleware(
@@ -126,10 +129,37 @@ def on_startup() -> None:
         _set_df(pd.DataFrame(), None)
 
 
-@app.get("/")
-def root() -> dict[str, str]:
-    """Basic service info."""
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    """Basic service health info."""
     return {"service": "EnergiSense API", "status": "ok"}
+
+
+@app.get("/")
+def root() -> Any:
+    """Serve dashboard when available, otherwise return service status."""
+    index = FRONTEND_DIR / "index.html"
+    if index.exists():
+        return FileResponse(index)
+    return {"service": "EnergiSense API", "status": "ok"}
+
+
+@app.get("/app.jsx")
+def frontend_app_js() -> FileResponse:
+    """Serve the frontend app script for single-service deployment."""
+    path = FRONTEND_DIR / "app.jsx"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Frontend not found")
+    return FileResponse(path, media_type="text/javascript")
+
+
+@app.get("/config.js")
+def frontend_config_js() -> FileResponse:
+    """Serve optional frontend config (if present)."""
+    path = FRONTEND_DIR / "config.js"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="No frontend config")
+    return FileResponse(path, media_type="text/javascript")
 
 
 @app.post("/api/upload")

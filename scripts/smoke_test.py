@@ -7,11 +7,12 @@ Uses only the standard library.
 """
 
 import json
+import os
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE = "http://127.0.0.1:8000"
+BASE = os.environ.get("ENERGISENSE_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "data" / "sample_energy.csv"
 
@@ -48,8 +49,8 @@ def check(condition: bool, label: str) -> None:
 
 def main() -> None:
     print("EnergiSense API smoke test")
-    root = get_json("/")
-    check(root.get("status") == "ok", "GET / service status")
+    root = get_json("/api/health")
+    check(root.get("status") == "ok", "GET /api/health service status")
 
     upload = post_csv("/api/upload", CSV)
     check(isinstance(upload.get("rows"), int) and upload["rows"] > 0, "POST /api/upload rows")

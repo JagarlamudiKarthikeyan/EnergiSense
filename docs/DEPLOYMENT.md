@@ -5,7 +5,7 @@ This document describes how to run EnergiSense locally and deploy the MVP.
 ## Local development
 
 ### Prerequisites
-- Python 3.12 (matches CI)
+- Python 3.12+ (CI uses 3.12)
 - `pip`
 
 ### Setup and run
@@ -13,13 +13,19 @@ This document describes how to run EnergiSense locally and deploy the MVP.
 From the project root:
 
 ```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m app.ml.train
-python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m app.ml.train
+.venv/bin/python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-The API will be available at `http://127.0.0.1:8000/`.
+Open `http://127.0.0.1:8000/` (the backend serves the dashboard) or `http://127.0.0.1:8000/docs` for API docs.
+
+For the split dev workflow (separate static server), use:
+
+```bash
+bash scripts/run_dev.sh
+```
 
 ### Smoke test
 
@@ -27,53 +33,91 @@ With the backend running:
 
 ```bash
 python scripts/smoke_test.py
+# or against a deployed URL:
+ENERGISENSE_BASE_URL=https://your-app.example.com python scripts/smoke_test.py
 ```
 
-The smoke test uploads `data/sample_energy.csv` and checks the core API endpoints (`/`, `/api/upload`, `/api/summary`, `/api/prediction`, `/api/anomalies`, `/api/recommendations`).
+The smoke test uploads `data/sample_energy.csv` and checks `/api/health`, `/api/upload`, `/api/summary`, `/api/prediction`, `/api/anomalies`, `/api/recommendations`, and `/api/sustainability`.
 
-### Frontend (local)
+## Recommended deployment (single service)
 
-The frontend is static files in `app/frontend/`. You can open `app/frontend/index.html` directly in a browser, or serve the folder with a simple static server. The frontend calls the backend using `API_BASE` in `app/frontend/app.jsx` (default: `http://127.0.0.1:8000`).
+The easiest MVP deployment is **one Python web service** that serves both the API and the dashboard.
 
-## Backend deployment (Render / Railway / Fly.io)
+- Dashboard: `GET /`
+- Health check: `GET /api/health`
+- API: `/api/*`
 
-EnergiSense is a small FastAPI app. It can be deployed to common Python hosts.
+### Render (Blueprint / Web Service)
 
-### General settings
-- **Python version:** 3.12
-- **Install command:** `python -m pip install -r requirements.txt`
-- **Build step (recommended):** `python -m app.ml.train`
+This repo includes `render.yaml`.
+
+1. Push the repo to GitHub.
+2. In Render, create a **Blueprint** (or Web Service) from the repo.
+3. Render will use:
+   - **Build:** `python -m pip install -r requirements.txt && python -m app.ml.train`
+   - **Start:** `python -m uvicorn app.backend.main:app --host 0.0.0.0 --port $PORT`
+   - **Health check:** `/api/health`
+
+No environment variables are required.
+
+### Railway
+
+Use the included `Procfile` or set:
+
+- **Build command:** `python -m pip install -r requirements.txt && python -m app.ml.train`
 - **Start command:** `python -m uvicorn app.backend.main:app --host 0.0.0.0 --port $PORT`
-- **Health check:** `GET /` (returns service status)
 
-### Notes for PaaS providers
-- **Render (Web Service):** Use the install/build/start commands above. Render provides `$PORT`; bind to `0.0.0.0`.
-- **Railway:** Configure the same install/build/start commands. Ensure the service listens on `$PORT`.
-- **Fly.io:** Use a Dockerfile or a Python builder that runs the same commands. Expose the internal port and run uvicorn on `0.0.0.0:$PORT`.
+Ensure the service listens on `$PORT`.
 
-### Model artifacts
-The prediction/anomaly endpoints rely on trained model artifacts produced by `python -m app.ml.train` (saved under `app/ml/models/`). For deployment, either:
-- run the training step during build/release, or
-- include the generated model artifacts in the deployed image/artifact.
+### Docker / Fly.io / any container platform
 
-If models are missing, the API may return empty/fallback ML responses depending on endpoint behavior.
+This repo includes a `Dockerfile` (it trains demo models during image build).
 
-## Frontend deployment
+```bash
+docker build -t energisense .
+docker run --rm -p 8000:8000 energisense
+# open http://localhost:8000
+```
 
-The frontend is a static app (`app/frontend/index.html`, `app/frontend/app.jsx`).
+For Fly.io, deploy the Docker image and make sure the app listens on `0.0.0.0:$PORT` (the Docker CMD already does).
 
-- It can be hosted on static hosting (e.g., GitHub Pages, Netlify, Vercel static, S3/CloudFront) as long as the files in `app/frontend/` are served.
-- **Important:** `API_BASE` in `app/frontend/app.jsx` is currently hardcoded to `http://127.0.0.1:8000`. For a deployed environment, change it to the deployed backend URL (HTTPS).
-- The frontend loads React/Babel/Tailwind and font CDNs from the internet, so CDN access is required at runtime.
-- If frontend and backend are hosted on different origins, CORS must allow the frontend origin (the backend currently enables permissive CORS for the MVP).
+## Split deployment (static frontend + API)
+
+You can also host `app/frontend/` as static files and the FastAPI backend separately.
+
+- Frontend hosting: Netlify/Vercel static/GitHub Pages/S3 (serve `app/frontend/`).
+- Backend hosting: Render/Railway/Fly.io (run uvicorn).
+
+**Important:** when frontend and backend are on different origins, set the API base before `app.jsx` loads:
+
+```html
+<script>
+  window.ENERGISENSE_API_BASE = "https://your-backend.example.com/api";
+</script>
+```
+
+You can use `app/frontend/config.example.js` as a reference. The frontend defaults to same-origin `/api` when not on localhost.
+
+CORS is permissive in the MVP backend (`allow_origins=["*"]`).
 
 ## Environment variables
 
-- **None required for the MVP.** The app runs with default settings.
+- **None required for the MVP.**
+- `PORT` is provided automatically by most PaaS providers.
+- `ENERGISENSE_BASE_URL` is optional for `scripts/smoke_test.py`.
+
+## Model artifacts
+
+Prediction/anomaly endpoints rely on trained model artifacts produced by `python -m app.ml.train` (saved under `app/ml/models/`). For deployment, either:
+
+- run the training step during build/release (recommended; configured in `render.yaml`/`Dockerfile`), or
+- include generated model artifacts in the deployed image.
+
+If models are missing, ML endpoints may return empty/fallback responses.
 
 ## Data/storage limitations (MVP)
 
 - The backend uses a **local SQLite** database/file-based storage for MVP persistence.
-- On most ephemeral hosts (Render/Railway/Fly.io containers), local filesystem state can be lost on redeploy/restart or may not be shared across instances.
+- On most ephemeral hosts (Render/Railway/Fly containers), local filesystem state can be lost on redeploy/restart or may not be shared across instances.
 - Uploaded CSVs and local state should be treated as **ephemeral** in this setup.
 - For persistent production use, replace SQLite/local file storage with a managed database such as **Postgres** and store uploads in durable object storage if needed.

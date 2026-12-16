@@ -35,7 +35,7 @@ jobs:
           import urllib.request
           import urllib.error
 
-          url = "http://127.0.0.1:8000/"
+          url = "http://127.0.0.1:8000/api/health"
           deadline = time.time() + 60
           last_error = None
 
