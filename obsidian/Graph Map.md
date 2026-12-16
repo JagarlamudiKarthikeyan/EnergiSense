@@ -24,6 +24,7 @@ Use this note to see the knowledge graph in Obsidian: **Graph view** (Ctrl/Cmd+G
 - [[Roadmap]]
 - [[Success Criteria]]
 - [[Graph Map]] (this note)
+- [[GitHub and Portfolio]]
 
 ## Central Connections (how aspects map)
 - [[EnergiSense - Home]] connects to all core notes
@@ -35,6 +36,7 @@ Use this note to see the knowledge graph in Obsidian: **Graph view** (Ctrl/Cmd+G
 - [[Team Roles]] -> [[Roadmap]] -> [[Risks and Validation]] -> [[Success Criteria]]
 - [[Resources Needed]] -> [[Data Schema]], [[Tech Stack]], [[Risks and Validation]]
 - [[To Do]] -> [[MVP Scope]], [[Workflow]], [[Team Roles]], [[Roadmap]]
+- [[GitHub and Portfolio]] -> [[README.md]], [[Roadmap]]
 
 ## Mermaid Overview
 ```mermaid
@@ -62,6 +64,7 @@ graph TD
     Res[Resources Needed] --> D
     Res --> T
     Res --> Risk
+    GP[GitHub and Portfolio]
 ```
 
 ## Visual Graph Tip

@@ -24,6 +24,7 @@ tags: [energisense, project, moc]
 - [[Risks and Validation]]
 - [[Roadmap]]
 - [[Graph Map]]
+- [[GitHub and Portfolio]]
 
 ## Core Thesis
 EnergiSense turns scattered energy data into useful decisions via **prediction + anomaly detection + recommendations** — not just visualization.
@@ -41,6 +42,7 @@ EnergiSense turns scattered energy data into useful decisions via **prediction +
 - [x] Frontend dashboard (no-build React + Tailwind + Chart.js)
 - [x] Demo integration (smoke test passed)
 - [x] Pitch deck generated (`EnergiSense_Pitch_Deck.pptx`)
+- [x] Sustainability report endpoint (`/api/sustainability`)
 
 ## Next actions
 - [[To Do]] (Phase 2/3 items remain for future enhancement)
