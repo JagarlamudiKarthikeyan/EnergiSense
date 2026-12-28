@@ -11,17 +11,17 @@
             "id": "692a109b8d2647a2",
             "type": "leaf",
             "state": {
-              "type": "canvas",
+              "type": "markdown",
               "state": {
-                "file": "main VIEW.canvas",
-                "viewState": {
-                  "x": 194.82962962962966,
-                  "y": 52.16296296296299,
-                  "zoom": 0
-                }
+                "file": "Architecture.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
-              "icon": "lucide-layout-dashboard",
-              "title": "main VIEW"
+              "icon": "lucide-file",
+              "title": "Architecture"
             }
           }
         ]
@@ -102,7 +102,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "main VIEW.canvas",
+                "file": "Recommendations Engine.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -121,7 +121,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "main VIEW.canvas",
+                "file": "Recommendations Engine.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -164,7 +164,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "main VIEW.canvas",
+                "file": "Recommendations Engine.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -193,26 +193,26 @@
   },
   "active": "692a109b8d2647a2",
   "lastOpenFiles": [
-    "Workflow.md",
+    "Features.md",
+    "EnergiSense - Home.md",
+    "Data Schema.md",
     "Architecture.md",
+    "Risks and Validation.md",
+    "Resources Needed.md",
+    "Recommendations Engine.md",
+    "ML Pipeline.md",
     "main VIEW.canvas",
+    "Workflow.md",
     "Graph Map.md",
     "Untitled.md",
-    "ML Pipeline.md",
     "MVP Scope.md",
     "Problem.md",
-    "Recommendations Engine.md",
-    "Resources Needed.md",
-    "Risks and Validation.md",
     "Roadmap.md",
     "Solution.md",
     "Success Criteria.md",
     "Team Roles.md",
     "Tech Stack.md",
     "To Do.md",
-    "Untitled",
-    "Features.md",
-    "EnergiSense - Home.md",
-    "Data Schema.md"
+    "Untitled"
   ]
 }
