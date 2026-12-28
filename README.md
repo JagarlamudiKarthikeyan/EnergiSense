@@ -81,6 +81,16 @@ bash scripts/run_dev.sh
 - Dashboard: `http://localhost:3000`
 - API docs: `http://localhost:8000/docs`
 
+Windows (PowerShell), single-service mode:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app.ml.train   # only if models/ is empty
+.\.venv\Scripts\python.exe -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe scripts\smoke_test.py
+```
+
 Single-service mode (same URL for dashboard + API, useful for deployment):
 
 ```bash
