@@ -129,13 +129,14 @@ Sample dataset: `data/sample_energy.csv` (5,760 rows, 2026-08-01 to 2026-09-29, 
 - **Prediction:** Random Forest trained on engineered time/lag/rolling features plus optional `weather_temp` (neutral 24 °C fallback when absent), with a 7-day time-based holdout. Next-day forecasts carry forward the last observed temperature.
 - **Demo metrics:** MAE **0.4669 kWh**, RMSE **1.0747 kWh** (on the synthetic demo dataset; baseline without weather: 0.4805 / 1.1123).
 - **Anomalies:** Isolation Forest + readable reasons (after-hours spike, holiday usage, statistical outlier). Outputs are labeled **possible** until verified.
-- **Recommendations:** transparent rules (not a black box). Savings/emissions are **estimated**.
+- **Recommendations:** transparent rules (not a black box). Solar-vs-grid advice is surplus-aware and claims 0 kWh saving when solar is already fully used on site. Savings/emissions are **estimated**.
 - **Sustainability:** Emission factor 0.82 kg CO2/kWh. All figures are estimated.
 
 ## Verify
 ```bash
 # ML feature/inference contract (no server needed, after training):
 .venv/bin/python scripts/test_ml_contract.py
+.venv/bin/python scripts/test_recommendations.py
 
 # start API first, then:
 .venv/bin/python scripts/smoke_test.py

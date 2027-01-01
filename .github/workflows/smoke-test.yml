@@ -26,6 +26,9 @@ jobs:
       - name: ML contract test
         run: python scripts/test_ml_contract.py
 
+      - name: Recommendation contract test
+        run: python scripts/test_recommendations.py
+
       - name: Start backend
         run: |
           python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &

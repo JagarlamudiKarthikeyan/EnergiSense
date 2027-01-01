@@ -21,9 +21,11 @@ from typing import Any
 EMISSION_FACTOR_KG_PER_KWH = 0.82
 
 # Solar window heuristic: daylight hours where solar generation is typically high.
+# Used as a fallback when the uploaded CSV has no usable solar_kwh data.
 SOLAR_WINDOW_START_HOUR = 11
 SOLAR_WINDOW_END_HOUR = 14  # inclusive end of the recommended window
-SOLAR_MIN_KWH = 0.0  # require strictly > 0 to consider solar available
+SOLAR_MIN_KWH = 0.05  # ignore near-zero noise when deciding solar availability
+SOLAR_TOP_HOURS = 4  # number of highest-solar hours to form the suggested window
 
 # Peak-shaving heuristic: suggest shifting a small fraction of peak-hour load.
 PEAK_SHIFT_FRACTION = 0.10
@@ -141,59 +143,111 @@ def _co2_note_kwh(kwh: float) -> float:
 
 
 def _build_solar_recommendations(records: list[dict]) -> list[dict]:
-    """Rule: SOLAR WINDOW.
+    """Rule: SOLAR WINDOW (solar-vs-grid action planning).
 
-    Find daylight hours with available solar generation (solar_kwh > 0) within
-    the configured solar window (default 11:00-14:00). For each building that has
-    solar data in that window, suggest shifting flexible/high-load activity (for
-    example, a water pump or other deferrable equipment) into the solar window
-    to make better use of on-site generation.
+    Learn each building's highest-solar hours from the observed ``solar_kwh``
+    column (falling back to the 11:00-14:00 heuristic if solar data is absent
+    or too weak). Suggest shifting flexible load into that window, capping the
+    estimated saving by both available solar and a modest share of the load in
+    those hours. All savings are explicitly estimates.
     """
-    # Collect per-building evidence of solar availability in the window.
-    building_solar: dict[str, dict[str, Any]] = {}
+    # Per-building, per-hour averages of solar_kwh, kwh, grid_kwh, and surplus.
+    buckets: dict[tuple[str, int], dict[str, float]] = {}
+    has_solar_data = False
     for rec in records:
         building = _safe_str(rec.get("building"), "Unknown building")
         hour = _parse_hour(rec.get("timestamp"))
         if hour is None:
             continue
-        if hour < SOLAR_WINDOW_START_HOUR or hour > SOLAR_WINDOW_END_HOUR:
-            continue
         solar = _safe_float(rec.get("solar_kwh"), 0.0)
-        if solar <= SOLAR_MIN_KWH:
-            continue
-        info = building_solar.setdefault(
-            building,
-            {"count": 0, "total_solar": 0.0, "total_kwh": 0.0, "max_solar": 0.0},
+        kwh = _safe_float(rec.get("kwh"), 0.0)
+        if solar > SOLAR_MIN_KWH:
+            has_solar_data = True
+        key = (building, hour)
+        bucket = buckets.setdefault(
+            key, {"solar": 0.0, "kwh": 0.0, "grid": 0.0, "surplus": 0.0, "surplus_count": 0.0, "count": 0.0}
         )
-        info["count"] += 1
-        info["total_solar"] += solar
-        info["total_kwh"] += _safe_float(rec.get("kwh"), 0.0)
-        if solar > info["max_solar"]:
-            info["max_solar"] = solar
+        bucket["solar"] += solar
+        bucket["kwh"] += kwh
+        bucket["grid"] += _safe_float(rec.get("grid_kwh"), 0.0)
+        surplus = solar - kwh
+        if surplus > SOLAR_MIN_KWH:
+            bucket["surplus"] += surplus
+            bucket["surplus_count"] += 1.0
+        bucket["count"] += 1.0
+
+    by_building: dict[str, list[dict[str, Any]]] = {}
+    for (building, hour), bucket in buckets.items():
+        count = bucket["count"] or 1.0
+        by_building.setdefault(building, []).append(
+            {
+                "hour": hour,
+                "solar": bucket["solar"] / count,
+                "kwh": bucket["kwh"] / count,
+                "grid": bucket["grid"] / count,
+                "surplus_sum": bucket["surplus"],
+                "surplus_count": bucket["surplus_count"],
+                "count": count,
+            }
+        )
 
     recommendations: list[dict] = []
-    time_slot = _format_hour_range(SOLAR_WINDOW_START_HOUR, SOLAR_WINDOW_END_HOUR)
-    for building in sorted(building_solar.keys()):
-        info = building_solar[building]
-        avg_solar = info["total_solar"] / info["count"] if info["count"] else 0.0
-        # Estimated saving: suggest shifting a modest portion of load into the
-        # solar window; capped by average available solar. This is an estimate.
-        estimated_shift = min(avg_solar * 0.30, info["total_kwh"] * 0.10)
-        estimated_shift = _co2_note_kwh(estimated_shift)
-        co2 = float(round(estimated_shift * EMISSION_FACTOR_KG_PER_KWH, 3))
-        rationale = (
-            f"Solar generation appears available around {time_slot} "
-            f"(avg about {avg_solar:.2f} kWh observed in sample). "
-            f"Shifting flexible loads (e.g., water pumping or other deferrable tasks) "
-            f"into this window may increase on-site solar use and reduce grid draw. "
-            f"Estimated saving is approximate (~{co2:.2f} kg CO2e at "
-            f"{EMISSION_FACTOR_KG_PER_KWH} kg/kWh)."
-        )
+    for building in sorted(by_building.keys()):
+        hourly = by_building[building]
+        usable = [h for h in hourly if h["solar"] > SOLAR_MIN_KWH]
+        if has_solar_data and usable:
+            top = sorted(usable, key=lambda h: h["solar"], reverse=True)[:SOLAR_TOP_HOURS]
+            hours = sorted(h["hour"] for h in top)
+            time_slot = _format_hour_range(hours[0], hours[-1])
+            # Only hours in the suggested window can absorb shifted load.
+            window = [h for h in hourly if hours[0] <= h["hour"] <= hours[-1]]
+            basis = "observed in this dataset"
+        else:
+            window = [h for h in hourly if SOLAR_WINDOW_START_HOUR <= h["hour"] <= SOLAR_WINDOW_END_HOUR]
+            if not window:
+                continue
+            time_slot = _format_hour_range(SOLAR_WINDOW_START_HOUR, SOLAR_WINDOW_END_HOUR)
+            basis = "assumed from daylight hours (no usable solar_kwh readings)"
+
+        total_count = sum(h["count"] for h in window) or 1.0
+        avg_solar = sum(h["solar"] * h["count"] for h in window) / total_count
+        avg_kwh = sum(h["kwh"] * h["count"] for h in window) / total_count
+        avg_grid = sum(h["grid"] * h["count"] for h in window) / total_count
+        total_surplus = sum(h["surplus_sum"] for h in window)
+        avg_surplus = total_surplus / total_count
+
+        if avg_surplus > 0.02:
+            # Solar can exceed local demand here: shifting flexible load can use
+            # generation that would otherwise be exported or curtailed.
+            estimated_shift = _co2_note_kwh(min(avg_surplus * 0.50, avg_kwh * PEAK_SHIFT_FRACTION))
+            co2 = float(round(estimated_shift * EMISSION_FACTOR_KG_PER_KWH, 3))
+            action = f"Shift flexible loads into solar-surplus hours ({time_slot})"
+            rationale = (
+                f"Solar generation averages about {avg_solar:.2f} kWh and grid draw about "
+                f"{avg_grid:.2f} kWh around {time_slot} ({basis}); some readings show solar "
+                f"exceeding building demand (avg surplus about {avg_surplus:.2f} kWh). "
+                f"Shifting flexible loads (e.g., water pumping or deferrable tasks) into this "
+                f"window may use otherwise exported/curtailed solar and reduce grid draw. "
+                f"Estimated saving is approximate (~{co2:.2f} kg CO2e at "
+                f"{EMISSION_FACTOR_KG_PER_KWH} kg/kWh) and should be verified on site."
+            )
+        else:
+            # No clear surplus: do not claim kWh savings from shifting load.
+            estimated_shift = 0.0
+            action = f"Align discretionary loads with peak solar window ({time_slot})"
+            rationale = (
+                f"Solar generation averages about {avg_solar:.2f} kWh and grid draw about "
+                f"{avg_grid:.2f} kWh around {time_slot} ({basis}). Observed solar appears "
+                f"mostly consumed on site (no clear export/curtailment), so no kWh saving is "
+                f"claimed. Aligning discretionary loads with peak solar hours may still help "
+                f"with peak-demand scheduling if site tariffs or equipment schedules allow."
+            )
+
         recommendations.append(
             {
                 "building": building,
                 "time_slot": time_slot,
-                "action": f"Shift flexible loads to the solar window ({time_slot})",
+                "action": action,
                 "rationale": rationale,
                 "estimated_saving_kwh": estimated_shift,
             }
