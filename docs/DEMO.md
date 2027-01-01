@@ -3,14 +3,16 @@
 EnergiSense is a campus energy intelligence dashboard. This script walks through the full MVP flow.
 
 ## Prerequisites
-- Backend running: `http://localhost:8000`
-- Dashboard running: `http://localhost:3000`
+- Python deps installed and models trained (`python -m app.ml.train`)
+- Start the app (single service): `python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000`
+- Open: `http://127.0.0.1:8000` (dashboard + API). API docs: `http://127.0.0.1:8000/docs`
 - Sample data: `data/sample_energy.csv` (5,760 rows, 60 days, 4 buildings)
+- Optional anomaly-rich demo data: `python scripts/make_test_csv.py` (creates `data/test_upload.csv`)
 
 ## Walkthrough
 
 ### 0:00–0:15 — Open the dashboard
-Open `http://localhost:3000`. The dashboard loads with the default sample dataset.
+Open `http://127.0.0.1:8000`. The dashboard loads with the default sample dataset.
 - **Header:** EnergiSense + subtitle "AI-Based Energy Demand Prediction, Wastage Detection and Renewable Energy Optimization"
 - **Stat cards:** Total energy, Estimated cost, Peak hour
 - **Chart:** Building-wise usage bar chart (Block-A, Block-B, Hostel-1, Library)
@@ -45,7 +47,7 @@ Click **Upload energy data**, choose `data/sample_energy.csv`.
 - All sections update: stats, chart, prediction, anomalies, recommendations, sustainability
 
 ### 1:30–2:00 — Q&A / close
-- API docs available at `http://localhost:8000/docs`
+- API docs available at `http://127.0.0.1:8000/docs`
 - All endpoints return contract-shaped JSON
 - Source: `app/CONTRACT.md`, `docs/API_EXAMPLES.md`
 
