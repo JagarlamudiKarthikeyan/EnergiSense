@@ -140,6 +140,12 @@ Sample dataset: `data/sample_energy.csv` (5,760 rows, 2026-08-01 to 2026-09-29, 
 ENERGISENSE_BASE_URL=https://your-app.example.com .venv/bin/python scripts/smoke_test.py
 ```
 
+For a manual UI demo with richer anomaly/wastage signals, generate a test dataset:
+```bash
+python scripts/make_test_csv.py   # writes data/test_upload.csv
+```
+Then upload `data/test_upload.csv` in the dashboard.
+
 ## Deploy
 - See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for Render/Railway/Docker deployment.
 - `render.yaml` is included for one-click Render Blueprint deploy (single service serving dashboard + API).
