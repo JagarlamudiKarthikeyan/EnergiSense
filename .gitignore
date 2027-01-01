@@ -5,3 +5,4 @@ app/backend/uploads/*.csv
 app/backend/energisense.db
 app/ml/models/*.joblib
 app/ml/models/metadata.json
+data/test_*.csv

@@ -5,7 +5,9 @@
 const API_BASE =
   window.ENERGISENSE_API_BASE ||
   (location.hostname === "localhost" || location.hostname === "127.0.0.1"
-    ? "http://localhost:8000/api"
+    ? location.port === "3000"
+      ? "http://localhost:8000/api"
+      : `${location.origin}/api`
     : `${location.origin}/api`);
 const { useState, useEffect, useRef } = React;
 
