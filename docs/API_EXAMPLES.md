@@ -64,25 +64,44 @@ Request: multipart form-data, field name `file`
 ```json
 {
   "target_date": "2026-09-30",
-  "predicted_kwh": 1452.340,
+  "predicted_kwh": 710.570,
   "by_building": [
     {
       "building": "Block-A",
-      "predicted_kwh": 368.210
+      "predicted_kwh": 263.942
     },
     {
       "building": "Block-B",
-      "predicted_kwh": 256.450
+      "predicted_kwh": 183.888
     },
     {
       "building": "Hostel-1",
-      "predicted_kwh": 489.120
+      "predicted_kwh": 159.472
     },
     {
       "building": "Library",
-      "predicted_kwh": 338.560
+      "predicted_kwh": 103.268
     }
   ],
+  "note": "estimated"
+}
+```
+
+## GET /api/forecast
+
+```json
+{
+  "start_date": "2026-09-30",
+  "days": [
+    { "date": "2026-09-30", "predicted_kwh": 710.570 },
+    { "date": "2026-10-01", "predicted_kwh": 708.324 },
+    { "date": "2026-10-02", "predicted_kwh": 708.853 },
+    { "date": "2026-10-03", "predicted_kwh": 710.539 },
+    { "date": "2026-10-04", "predicted_kwh": 710.049 },
+    { "date": "2026-10-05", "predicted_kwh": 717.595 },
+    { "date": "2026-10-06", "predicted_kwh": 705.666 }
+  ],
+  "total_kwh": 4971.597,
   "note": "estimated"
 }
 ```

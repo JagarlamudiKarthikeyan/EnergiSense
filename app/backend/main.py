@@ -4,6 +4,7 @@ Endpoints (contract):
 - POST /api/upload
 - GET /api/summary
 - GET /api/prediction
+- GET /api/forecast
 - GET /api/anomalies
 - GET /api/recommendations
 - GET /api/sustainability
@@ -59,6 +60,11 @@ def _empty_prediction(note: str = "ML prediction module unavailable") -> dict[st
         "by_building": [],
         "note": note,
     }
+
+
+def _empty_forecast(note: str = "ML prediction module unavailable") -> dict[str, Any]:
+    """Return a contract-valid empty forecast response."""
+    return {"start_date": "", "days": [], "total_kwh": 0.0, "note": note}
 
 
 def _empty_anomalies() -> dict[str, Any]:
@@ -233,6 +239,29 @@ def get_prediction() -> dict[str, Any]:
     except Exception as exc:
         print(f"[prediction] ML prediction failed: {exc}")
         return _empty_prediction(note="ML prediction failed")
+
+
+@app.get("/api/forecast")
+def get_forecast() -> dict[str, Any]:
+    """Return a 7-day estimated daily outlook from the ML stack."""
+    df = _get_df()
+    try:
+        from app.ml.inference import predict_next_week  # lazy import by contract
+    except Exception as exc:
+        print(f"[forecast] ML module unavailable: {exc}")
+        return _empty_forecast()
+
+    try:
+        result = predict_next_week(df)
+        if not isinstance(result, dict) or "days" not in result:
+            return _empty_forecast("ML forecast returned invalid response")
+        result.setdefault("start_date", "")
+        result.setdefault("total_kwh", 0.0)
+        result.setdefault("note", "estimated")
+        return result
+    except Exception as exc:
+        print(f"[forecast] ML forecast failed: {exc}")
+        return _empty_forecast("ML forecast failed")
 
 
 @app.get("/api/anomalies")

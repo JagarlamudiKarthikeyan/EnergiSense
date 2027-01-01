@@ -62,7 +62,7 @@ See full [[Workflow#Dev Workflow (build order)]].
 
 ## Phase 2 — Strengthen (after MVP)
 - [x] XGBoost experiment + weather feature — You — 3–4 h (`weather_temp` added to RF: MAE 0.4805 → 0.4669; XGBoost 0.4686 did not beat RF on 7-day holdout, so RF kept)
-- [ ] Next-week forecast — You — 3 h
+- [x] Next-week forecast — You — 3 h (`/api/forecast` recursive 7-day outlook, labeled estimated)
 - [x] Full solar-vs-grid logic + action planner polish — You — 4 h (surplus-aware solar window, honest 0-saving notes when no curtailment)
 - [x] Sustainability report (estimated emissions avoided) — You — 3 h (`/api/sustainability` + dashboard card)
 - [ ] PostgreSQL migration (SQLAlchemy) — You — 4 h

@@ -113,6 +113,7 @@ python3 -m http.server 3000 --directory "$ROOT/app/frontend"
 | POST | `/api/upload` | Upload CSV (`file` multipart field) and set active dataset |
 | GET | `/api/summary` | Building-wise totals, estimated cost, peak hour |
 | GET | `/api/prediction` | Next-day demand forecast (estimated) |
+| GET | `/api/forecast` | 7-day recursive daily outlook (estimated) |
 | GET | `/api/anomalies` | Possible wastage/anomaly flags |
 | GET | `/api/recommendations` | Rule-based energy-saving actions |
 | GET | `/api/sustainability` | Solar vs grid share, estimated CO2 emissions |
@@ -128,6 +129,7 @@ Sample dataset: `data/sample_energy.csv` (5,760 rows, 2026-08-01 to 2026-09-29, 
 ## Model notes
 - **Prediction:** Random Forest trained on engineered time/lag/rolling features plus optional `weather_temp` (neutral 24 °C fallback when absent), with a 7-day time-based holdout. Next-day forecasts carry forward the last observed temperature.
 - **Demo metrics:** MAE **0.4669 kWh**, RMSE **1.0747 kWh** (on the synthetic demo dataset; baseline without weather: 0.4805 / 1.1123).
+- **7-day outlook:** recursive extension of the same predictor; repeats the last day's occupancy/holiday schedule and carries forward the last observed temperature, so later days are rougher estimates (no weather forecast feed).
 - **Anomalies:** Isolation Forest + readable reasons (after-hours spike, holiday usage, statistical outlier). Outputs are labeled **possible** until verified.
 - **Recommendations:** transparent rules (not a black box). Solar-vs-grid advice is surplus-aware and claims 0 kWh saving when solar is already fully used on site. Savings/emissions are **estimated**.
 - **Sustainability:** Emission factor 0.82 kg CO2/kWh. All figures are estimated.

@@ -68,6 +68,18 @@ def main() -> None:
     check(prediction["target_date"] != "" and prediction["predicted_kwh"] > 0, "GET /api/prediction values")
     check(len(prediction["by_building"]) >= 1, "GET /api/prediction by_building")
 
+    forecast = get_json("/api/forecast")
+    check(
+        set(forecast) >= {"start_date", "days", "total_kwh", "note"}
+        and len(forecast["days"]) == 7
+        and forecast["start_date"] == prediction["target_date"],
+        "GET /api/forecast 7-day shape",
+    )
+    check(
+        abs(forecast["total_kwh"] - sum(day["predicted_kwh"] for day in forecast["days"])) < 0.05,
+        "GET /api/forecast total consistency",
+    )
+
     anomalies = get_json("/api/anomalies")
     check("anomalies" in anomalies and isinstance(anomalies["anomalies"], list), "GET /api/anomalies shape")
     print(f"       anomalies flagged: {len(anomalies['anomalies'])}")

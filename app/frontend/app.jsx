@@ -26,6 +26,7 @@ const EMPTY_SUSTAINABILITY = {
   estimated_emissions_avoided_kg: 0,
   note: "estimated",
 };
+const EMPTY_FORECAST = { start_date: "", days: [], total_kwh: 0, note: "estimated" };
 
 const ENDPOINTS = [
   "/summary",
@@ -33,6 +34,7 @@ const ENDPOINTS = [
   "/anomalies",
   "/recommendations",
   "/sustainability",
+  "/forecast",
 ];
 const FALLBACKS = [
   EMPTY_SUMMARY,
@@ -40,6 +42,7 @@ const FALLBACKS = [
   EMPTY_ANOMALIES,
   EMPTY_RECOMMENDATIONS,
   EMPTY_SUSTAINABILITY,
+  EMPTY_FORECAST,
 ];
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
@@ -131,6 +134,22 @@ function normalizeSustainability(data) {
     renewable_share_pct: asNumber(raw.renewable_share_pct),
     estimated_emissions_kg: asNumber(raw.estimated_emissions_kg),
     estimated_emissions_avoided_kg: asNumber(raw.estimated_emissions_avoided_kg),
+    note: asString(raw.note, "estimated"),
+  };
+}
+
+function normalizeForecast(data) {
+  const raw = asObject(data);
+  return {
+    start_date: asString(raw.start_date),
+    days: asArray(raw.days).map((entry) => {
+      const item = asObject(entry);
+      return {
+        date: asString(item.date),
+        predicted_kwh: asNumber(item.predicted_kwh),
+      };
+    }),
+    total_kwh: asNumber(raw.total_kwh),
     note: asString(raw.note, "estimated"),
   };
 }
@@ -296,6 +315,64 @@ function PredictionCard({ prediction }) {
         )}
         <p className="mt-4 text-xs italic text-slate-500">Values shown are estimated, not metered consumption.</p>
       </div>
+    </section>
+  );
+}
+
+function ForecastCard({ forecast }) {
+  const days = asArray(forecast.days);
+  const maxKwh = Math.max(1, ...days.map((day) => asNumber(asObject(day).predicted_kwh)));
+
+  return (
+    <section className="h-full rounded-lg border border-slate-700/60 bg-slate-800/60 p-5 shadow-lg shadow-black/20">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-white">7-day estimated outlook</h2>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500">forecast</p>
+        </div>
+        <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+          {forecast.note || "estimated"}
+        </span>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-slate-400">start_date</p>
+          <p className="mt-1 text-sm font-semibold text-white">{forecast.start_date || "—"}</p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wider text-slate-400">7-day total</p>
+          <p className="mt-1 text-xl font-semibold text-emerald-300">{formatNumber(forecast.total_kwh, 1)} kWh</p>
+        </div>
+      </div>
+
+      {days.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-400">No 7-day outlook available.</p>
+      ) : (
+        <ul className="mt-4 space-y-2">
+          {days.map((entry, index) => {
+            const day = asObject(entry);
+            const value = asNumber(day.predicted_kwh);
+            return (
+              <li key={`${asString(day.date, "day")}-${index}`} className="flex items-center gap-3">
+                <span className="w-24 shrink-0 font-mono text-xs text-slate-400">{asString(day.date, "—")}</span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-900/70">
+                  <div
+                    className="h-full rounded-full bg-emerald-500/70"
+                    style={{ width: `${Math.max(2, (value / maxKwh) * 100)}%` }}
+                  />
+                </div>
+                <span className="w-20 shrink-0 text-right font-mono text-xs text-emerald-300">
+                  {formatNumber(value, 1)} kWh
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-4 text-xs italic text-slate-500">
+        Day-by-day extrapolation: repeats the last day&apos;s schedules and temperature, so later days are rougher estimates.
+      </p>
     </section>
   );
 }
@@ -503,6 +580,7 @@ function App() {
   const [anomalies, setAnomalies] = useState(EMPTY_ANOMALIES);
   const [recommendations, setRecommendations] = useState(EMPTY_RECOMMENDATIONS);
   const [sustainability, setSustainability] = useState(EMPTY_SUSTAINABILITY);
+  const [forecast, setForecast] = useState(EMPTY_FORECAST);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
@@ -528,6 +606,7 @@ function App() {
     setAnomalies(normalizeAnomalies(valueAt(2)));
     setRecommendations(normalizeRecommendations(valueAt(3)));
     setSustainability(normalizeSustainability(valueAt(4)));
+    setForecast(normalizeForecast(valueAt(5)));
 
     const failed = results
       .map((result, index) => {
@@ -645,7 +724,14 @@ function App() {
             </section>
 
             <AnomaliesTable anomalies={anomalies} />
-            <SustainabilityCard sustainability={sustainability} />
+            <section className="grid gap-6 lg:grid-cols-5">
+              <div className="lg:col-span-2">
+                <ForecastCard forecast={forecast} />
+              </div>
+              <div className="lg:col-span-3">
+                <SustainabilityCard sustainability={sustainability} />
+              </div>
+            </section>
             <RecommendationsList recommendations={recommendations} />
           </main>
         )}

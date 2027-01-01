@@ -148,39 +148,47 @@ def _empty_prediction(note: str = "models not trained yet") -> Dict[str, Any]:
     }
 
 
-def predict_next_day(df: pd.DataFrame) -> Dict[str, Any]:
-    """Predict next-day total kWh, overall and per building.
+def _empty_forecast(note: str = "models not trained yet") -> Dict[str, Any]:
+    return {
+        "start_date": "",
+        "days": [],
+        "total_kwh": 0.0,
+        "note": note,
+    }
 
-    Args:
-        df: Historical energy dataframe.
 
-    Returns:
-        Dict matching the /api/prediction contract.
+def _forecast(df: pd.DataFrame, days: int) -> Dict[str, Any]:
+    """Day-by-day autoregressive forecast for ``days`` daily totals.
+
+    Within each day, the 24 hourly rows for a building are predicted in one
+    batch using lags/rolling values carried forward from prior days. Across
+    days, predicted values roll forward into the lag and rolling features.
+    Occupancy/holiday patterns repeat from the last 24 observed hours and
+    weather is held constant at the most recent observed temperature (there is
+    no weather forecast feed). Errors compound across days, so outputs are
+    explicitly labeled ``estimated``; see docs/AUDIT.md for walk-forward error.
     """
     try:
         load_models()
     except Exception:
-        # If loading fails for any reason, keep API response valid.
-        return _empty_prediction("models not trained yet")
+        return {"empty": True, "note": "models not trained yet"}
 
     if _PREDICTOR is None or not isinstance(_METADATA, dict):
-        return _empty_prediction("models not trained yet")
+        return {"empty": True, "note": "models not trained yet"}
 
     try:
         work = _prepare_df(df)
     except Exception:
-        return _empty_prediction("models not trained yet")
+        return {"empty": True, "note": "models not trained yet"}
 
     if work.empty:
-        return _empty_prediction("models not trained yet")
+        return {"empty": True, "note": "models not trained yet"}
 
     max_ts = work["timestamp"].max()
-    target_date = (max_ts.normalize() + pd.Timedelta(days=1)).date().isoformat()
     feature_cols = _feature_columns()
     bmap = _building_code_map(work)
-
-    by_building: List[Dict[str, Any]] = []
-    total_pred = 0.0
+    daily_totals = [0.0] * days
+    day1_by_building: List[Dict[str, Any]] = []
 
     for building in sorted(work["building"].unique().tolist()):
         bdf = work[work["building"] == building].sort_values("timestamp").copy()
@@ -205,74 +213,116 @@ def predict_next_day(df: pd.DataFrame) -> Dict[str, Any]:
         if not rolling_window:
             rolling_window = [0.0]
 
-        building_pred_total = 0.0
-        next_day_start = max_ts.normalize() + pd.Timedelta(days=1)
+        # No weather forecast is available: carry forward the most recent
+        # observed temperature as a constant for the estimated target days.
+        weather_temp = _safe_float(
+            tail["weather_temp"].mean() if "weather_temp" in tail.columns else DEFAULT_WEATHER_TEMP,
+            DEFAULT_WEATHER_TEMP,
+        )
 
-        # Build 24 hourly rows for the target day.
-        for i in range(24):
-            hour_ts = next_day_start + pd.Timedelta(hours=i)
-            template = tail.iloc[i] if i < len(tail) else tail.iloc[-1]
-
-            occupancy = _safe_float(template.get("occupancy", 0.2), 0.2)
-            is_holiday = _safe_float(template.get("is_holiday", 0.0), 0.0)
-            # No weather forecast is available: carry forward the most recent
-            # observed temperature as a constant for the estimated target day.
-            weather_temp = _safe_float(
-                tail["weather_temp"].mean() if "weather_temp" in tail.columns else DEFAULT_WEATHER_TEMP,
-                DEFAULT_WEATHER_TEMP,
-            )
-            # If template came from a different hour, prefer the generated hour.
-            hour = int(hour_ts.hour)
-            weekday = int(hour_ts.weekday())
-            # For next-day forecast, keep holiday flag from latest known day pattern;
-            # if history includes same weekday/holiday signals we just carry template value.
+        for day_offset in range(days):
+            day_start = max_ts.normalize() + pd.Timedelta(days=1 + day_offset)
             rolling_mean = float(sum(rolling_window[-24:]) / max(1, len(rolling_window[-24:])))
 
-            row = {
-                "hour": hour,
-                "weekday": weekday,
-                "is_holiday": float(is_holiday),
-                "occupancy": float(occupancy),
-                "building_code": int(bmap.get(building, 0)),
-                "lag_1h": float(last_kwh),
-                "lag_24h": float(lag_24),
-                "rolling_24h_mean": float(rolling_mean),
-                "weather_temp": float(weather_temp),
-            }
-            X = pd.DataFrame([{c: row.get(c, 0.0) for c in feature_cols}], columns=feature_cols)
+            # Build and predict all 24 hourly rows for this day in one batch.
+            rows = []
+            for i in range(24):
+                hour_ts = day_start + pd.Timedelta(hours=i)
+                template = tail.iloc[i] if i < len(tail) else tail.iloc[-1]
+                rows.append(
+                    {
+                        "hour": int(hour_ts.hour),
+                        "weekday": int(hour_ts.weekday()),
+                        "is_holiday": float(_safe_float(template.get("is_holiday", 0.0), 0.0)),
+                        "occupancy": float(_safe_float(template.get("occupancy", 0.2), 0.2)),
+                        "building_code": int(bmap.get(building, 0)),
+                        "lag_1h": float(last_kwh),
+                        "lag_24h": float(lag_24),
+                        "rolling_24h_mean": float(rolling_mean),
+                        "weather_temp": float(weather_temp),
+                    }
+                )
+            X = pd.DataFrame([{c: row.get(c, 0.0) for c in feature_cols} for row in rows], columns=feature_cols)
             try:
-                pred = float(_PREDICTOR.predict(X)[0])
+                preds = np.asarray(_PREDICTOR.predict(X), dtype=float)
             except Exception:
-                # Fallback: use rolling mean if model prediction fails.
-                pred = float(rolling_mean)
-            if not np.isfinite(pred):
-                pred = float(rolling_mean)
-            pred = max(0.0, pred)
+                preds = np.full(24, rolling_mean, dtype=float)
+            if len(preds) != 24:
+                preds = np.full(24, rolling_mean, dtype=float)
+            preds = np.where(np.isfinite(preds), np.maximum(0.0, preds), rolling_mean)
 
-            building_pred_total += pred
-
-            # Roll forward lags using the prediction.
-            # For lag_24h, use the value from 24 hours ago in the combined
-            # history+prediction stream.
-            history_kwh.append(pred)
-            last_kwh = pred
-            lag_24 = _safe_float(history_kwh[-24], pred) if len(history_kwh) >= 24 else pred
-            rolling_window.append(pred)
+            building_day_total = float(sum(preds))
+            # Roll forward the day's predictions into history for subsequent days.
+            for pred in preds:
+                history_kwh.append(float(pred))
+            last_kwh = float(preds[-1])
+            lag_24 = _safe_float(history_kwh[-24], last_kwh) if len(history_kwh) >= 24 else last_kwh
+            rolling_window.extend(float(p) for p in preds)
             if len(rolling_window) > 24:
                 rolling_window = rolling_window[-24:]
 
-        by_building.append(
-            {
-                "building": str(building),
-                "predicted_kwh": round(_safe_float(building_pred_total, 0.0), 3),
-            }
-        )
-        total_pred += building_pred_total
+            daily_totals[day_offset] += building_day_total
+            if day_offset == 0:
+                day1_by_building.append(
+                    {
+                        "building": str(building),
+                        "predicted_kwh": round(_safe_float(building_day_total, 0.0), 3),
+                    }
+                )
 
     return {
-        "target_date": str(target_date),
-        "predicted_kwh": round(_safe_float(total_pred, 0.0), 3),
-        "by_building": by_building,
+        "empty": False,
+        "start_date": (max_ts.normalize() + pd.Timedelta(days=1)).date().isoformat(),
+        "days": [
+            {
+                "date": (max_ts.normalize() + pd.Timedelta(days=1 + offset)).date().isoformat(),
+                "predicted_kwh": round(_safe_float(total, 0.0), 3),
+            }
+            for offset, total in enumerate(daily_totals)
+        ],
+        "total_kwh": round(_safe_float(sum(daily_totals), 0.0), 3),
+        "by_building": day1_by_building,
+        "note": "estimated",
+    }
+
+
+def predict_next_day(df: pd.DataFrame) -> Dict[str, Any]:
+    """Predict next-day total kWh, overall and per building.
+
+    Args:
+        df: Historical energy dataframe.
+
+    Returns:
+        Dict matching the /api/prediction contract.
+    """
+    result = _forecast(df, days=1)
+    if result.get("empty"):
+        return _empty_prediction(str(result.get("note", "models not trained yet")))
+    first_day = result["days"][0]
+    return {
+        "target_date": first_day["date"],
+        "predicted_kwh": first_day["predicted_kwh"],
+        "by_building": result["by_building"],
+        "note": "estimated",
+    }
+
+
+def predict_next_week(df: pd.DataFrame) -> Dict[str, Any]:
+    """Predict daily kWh totals for the 7 days following the latest reading.
+
+    Args:
+        df: Historical energy dataframe.
+
+    Returns:
+        Dict matching the /api/forecast contract.
+    """
+    result = _forecast(df, days=7)
+    if result.get("empty"):
+        return _empty_forecast(str(result.get("note", "models not trained yet")))
+    return {
+        "start_date": result["start_date"],
+        "days": result["days"],
+        "total_kwh": result["total_kwh"],
         "note": "estimated",
     }
 

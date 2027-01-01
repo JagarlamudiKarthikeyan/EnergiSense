@@ -34,6 +34,7 @@ flowchart TD
 | POST | `/api/upload` | Upload CSV (`file` field), replace active dataset |
 | GET | `/api/summary` | Building-wise totals, estimated cost, peak hour |
 | GET | `/api/prediction` | Next-day demand forecast |
+| GET | `/api/forecast` | 7-day recursive daily outlook (estimated) |
 | GET | `/api/anomalies` | Possible wastage flags |
 | GET | `/api/recommendations` | Rule-based energy-saving actions |
 | GET | `/api/sustainability` | Solar vs grid share, estimated CO2 emissions |
@@ -44,10 +45,11 @@ flowchart TD
 2. Backend validates, cleans, aggregates with `pandas` → stores in SQLite
 3. Frontend fetches `GET /api/summary` → renders stat cards + building bar chart
 4. Frontend fetches `GET /api/prediction` → Random Forest next-day forecast
-5. Frontend fetches `GET /api/anomalies` → Isolation Forest flagged slots
-6. Frontend fetches `GET /api/recommendations` → Rule-based actions
-7. Frontend fetches `GET /api/sustainability` → CO2 emissions + renewable share
-8. All results labeled **estimated** / **possible** for honest claims
+5. Frontend fetches `GET /api/forecast` → 7-day recursive daily outlook
+6. Frontend fetches `GET /api/anomalies` → Isolation Forest flagged slots
+7. Frontend fetches `GET /api/recommendations` → Rule-based actions
+8. Frontend fetches `GET /api/sustainability` → CO2 emissions + renewable share
+9. All results labeled **estimated** / **possible** for honest claims
 
 ## Storage Schema
 

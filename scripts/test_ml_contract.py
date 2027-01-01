@@ -67,6 +67,24 @@ def main() -> None:
     check_json_safe(prediction_no_weather, "predict_next_day tolerates missing weather_temp")
     check(prediction_no_weather["predicted_kwh"] > 0, "predict_next_day with fallback produces positive estimate")
 
+    forecast = inference.predict_next_week(df)
+    check_json_safe(forecast, "predict_next_week returns JSON-safe dict")
+    check(
+        set(forecast) >= {"start_date", "days", "total_kwh", "note"}
+        and forecast["note"] == "estimated"
+        and len(forecast["days"]) == 7,
+        "predict_next_week matches /api/forecast contract",
+    )
+    check(
+        forecast["start_date"] == prediction["target_date"]
+        and abs(float(forecast["days"][0]["predicted_kwh"]) - float(prediction["predicted_kwh"])) < 0.001,
+        "7-day forecast day 1 matches next-day prediction",
+    )
+    check(
+        abs(float(forecast["total_kwh"]) - sum(d["predicted_kwh"] for d in forecast["days"])) < 0.01,
+        "7-day total equals sum of daily estimates",
+    )
+
     anomalies = inference.detect_anomalies(df)
     check_json_safe(anomalies, "detect_anomalies returns JSON-safe dict")
     check("anomalies" in anomalies and isinstance(anomalies["anomalies"], list), "detect_anomalies matches contract")
@@ -83,8 +101,10 @@ def main() -> None:
         inference._models_available = lambda: False
         inference._MODELS_LOADED = False
         empty_pred = inference.predict_next_day(df)
+        empty_forecast = inference.predict_next_week(df)
         empty_anom = inference.detect_anomalies(df)
         check(empty_pred.get("note") == "models not trained yet", "untrained prediction returns honest note")
+        check(empty_forecast.get("note") == "models not trained yet", "untrained forecast returns honest note")
         check(empty_anom.get("note") == "models not trained yet", "untrained anomalies return honest note")
     finally:
         inference._models_available = orig_available

@@ -47,7 +47,7 @@ python scripts/smoke_test.py
 ENERGISENSE_BASE_URL=https://your-app.example.com python scripts/smoke_test.py
 ```
 
-The smoke test uploads `data/sample_energy.csv` and checks `/api/health`, `/api/upload`, `/api/summary`, `/api/prediction`, `/api/anomalies`, `/api/recommendations`, and `/api/sustainability`.
+The smoke test uploads `data/sample_energy.csv` and checks `/api/health`, `/api/upload`, `/api/summary`, `/api/prediction`, `/api/forecast`, `/api/anomalies`, `/api/recommendations`, and `/api/sustainability`. CI also runs `scripts/test_ml_contract.py` and `scripts/test_recommendations.py`.
 
 ## Recommended deployment (single service)
 
