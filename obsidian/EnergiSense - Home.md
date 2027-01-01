@@ -37,7 +37,7 @@ EnergiSense turns scattered energy data into useful decisions via **prediction +
 - [x] Project brief defined
 - [x] Pitch deck script exists
 - [x] Sample CSV dataset (5,760 rows)
-- [x] Backend API (6 endpoints incl. sustainability, SQLite persistence)
+- [x] Backend API (7 endpoints incl. forecast and sustainability, SQLite persistence)
 - [x] ML models trained (MAE 0.48 / RMSE 1.11)
 - [x] Frontend dashboard (no-build React + Tailwind + Chart.js)
 - [x] Demo integration (smoke test passed)
