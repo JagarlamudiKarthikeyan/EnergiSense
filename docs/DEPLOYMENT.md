@@ -27,6 +27,16 @@ For the split dev workflow (separate static server), use:
 bash scripts/run_dev.sh
 ```
 
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app.ml.train
+.\.venv\Scripts\python.exe -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000
+# or: powershell -ExecutionPolicy Bypass -File scripts/run_dev.ps1
+```
+
 ### Smoke test
 
 With the backend running:

@@ -91,6 +91,8 @@ python -m venv .venv
 .\.venv\Scripts\python.exe scripts\smoke_test.py
 ```
 
+Or use the helper script: `powershell -ExecutionPolicy Bypass -File scripts/run_dev.ps1`
+
 Single-service mode (same URL for dashboard + API, useful for deployment):
 
 ```bash
@@ -98,7 +100,7 @@ Single-service mode (same URL for dashboard + API, useful for deployment):
 # open http://127.0.0.1:8000
 ```
 
-Manual run:
+Manual split run (API + static frontend):
 ```bash
 ROOT="$(pwd)"
 .venv/bin/python -m uvicorn app.backend.main:app --app-dir "$ROOT" --host 127.0.0.1 --port 8000
