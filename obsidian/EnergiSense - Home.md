@@ -1,7 +1,7 @@
----
+﻿---
 tags: [energisense, project, moc]
 ---
-# EnergiSense — Home
+# EnergiSense â€” Home
 
 > **One-line idea:** A software platform that helps colleges and hostels predict electricity demand, detect energy wastage, and recommend the best use of solar and grid power.
 
@@ -27,7 +27,7 @@ tags: [energisense, project, moc]
 - [[GitHub and Portfolio]]
 
 ## Core Thesis
-EnergiSense turns scattered energy data into useful decisions via **prediction + anomaly detection + recommendations** — not just visualization.
+EnergiSense turns scattered energy data into useful decisions via **prediction + anomaly detection + recommendations** â€” not just visualization.
 
 ## Quick Links
 - Source brief: `../docs/project-brief.md`
@@ -37,7 +37,7 @@ EnergiSense turns scattered energy data into useful decisions via **prediction +
 - [x] Project brief defined
 - [x] Pitch deck script exists
 - [x] Sample CSV dataset (5,760 rows)
-- [x] Backend API (5 endpoints, SQLite persistence)
+- [x] Backend API (6 endpoints incl. sustainability, SQLite persistence)
 - [x] ML models trained (MAE 0.48 / RMSE 1.11)
 - [x] Frontend dashboard (no-build React + Tailwind + Chart.js)
 - [x] Demo integration (smoke test passed)
@@ -46,3 +46,4 @@ EnergiSense turns scattered energy data into useful decisions via **prediction +
 
 ## Next actions
 - [[To Do]] (Phase 2/3 items remain for future enhancement)
+
