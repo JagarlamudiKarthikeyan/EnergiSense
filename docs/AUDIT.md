@@ -15,6 +15,7 @@ Date: 2026-12-28 (local Windows verification)
 
 - **Data:** sample + synthetic demo data only; real campus meter/solar data not yet validated.
 - **Prediction:** baseline model for demo, not production-grade billing/dispatch. Next-day forecast carries forward the last observed temperature (no weather forecast feed) and uses a neutral 24 °C fallback when `weather_temp` is absent.
+- **Model selection (Phase 2 experiment):** on the same 7-day holdout with `weather_temp`, RandomForest MAE 0.4669 / RMSE 1.0747 beat XGBoost (0.4686 / 1.0842) and sklearn HistGradientBoosting (0.4835 / 1.1060), so RandomForest remains the predictor and no extra dependency was added.
 - **Anomalies:** "possible" wastage flags (Isolation Forest + rules), require human/sensor verification.
 - **Recommendations/Sustainability:** transparent rules and fixed emission factor (0.82 kg CO2/kWh); savings/emissions are estimates.
 - **Persistence:** SQLite/local files are MVP/ephemeral on many hosts (per deployment guide).
@@ -24,11 +25,12 @@ Date: 2026-12-28 (local Windows verification)
 - Python 3.12.10 (Windows venv) with pinned `requirements.txt`.
 - Models retrained locally with pinned scikit-learn 1.8.0 for compatibility.
 - `scripts/smoke_test.py`: **ALL CHECKS PASSED** (health, upload, summary, prediction, anomalies, recommendations, sustainability).
+- `scripts/test_ml_contract.py`: **17/17 PASS** (feature order, optional-column tolerance, weather fallback, JSON-safe inference shapes, honest untrained notes); runs in CI alongside the API smoke test.
 - Manual demo dataset generator: `scripts/make_test_csv.py` -> `data/test_upload.csv` (holiday + after-hours spikes) loads successfully.
 
 ## Remaining (post-MVP)
 
-- XGBoost experiment, real weather forecast feed, next-week forecast.
+- Real weather forecast feed, next-week forecast.
 - Solar-vs-grid action planner polish.
 - PostgreSQL + durable storage for real deployment.
 - Real campus data validation and pilot.

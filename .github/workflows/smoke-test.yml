@@ -23,6 +23,9 @@ jobs:
       - name: Train models
         run: python -m app.ml.train
 
+      - name: ML contract test
+        run: python scripts/test_ml_contract.py
+
       - name: Start backend
         run: |
           python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &
