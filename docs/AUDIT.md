@@ -1,0 +1,34 @@
+# EnergiSense MVP Audit
+
+Date: 2026-12-28 (local Windows verification)
+
+## Success criteria (from project brief)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Upload CSV -> see live insights in minutes | PASS | `POST /api/upload` + dashboard refresh; local smoke test uploads `data/sample_energy.csv` and validates all endpoints (14/14 pass). |
+| Predictions for next-day usage that match the demo dataset | PASS (baseline demo) | Random Forest predictor; trained metrics on holdout: MAE 0.4805 kWh, RMSE 1.1123 kWh (`python -m app.ml.train`). Output labeled `estimated`. |
+| Clear, actionable recommendations tied to buildings/time slots | PASS | Rule-based engine returns building + time_slot + action + rationale + estimated_saving_kwh; recommendations endpoint returns >=3 actions in smoke test. |
+| Honest claims: "estimated" wording until validated on real campus data | PASS | UI labels show "estimated"/"possible"; prediction note is `estimated`; anomalies marked `possible`; sustainability and savings described as estimated. |
+
+## Honest-claims / risk checks
+
+- **Data:** sample + synthetic demo data only; real campus meter/solar data not yet validated.
+- **Prediction:** baseline model for demo, not production-grade billing/dispatch.
+- **Anomalies:** "possible" wastage flags (Isolation Forest + rules), require human/sensor verification.
+- **Recommendations/Sustainability:** transparent rules and fixed emission factor (0.82 kg CO2/kWh); savings/emissions are estimates.
+- **Persistence:** SQLite/local files are MVP/ephemeral on many hosts (per deployment guide).
+
+## Local verification (this machine)
+
+- Python 3.12.10 (Windows venv) with pinned `requirements.txt`.
+- Models retrained locally with pinned scikit-learn 1.8.0 for compatibility.
+- `scripts/smoke_test.py`: **ALL CHECKS PASSED** (health, upload, summary, prediction, anomalies, recommendations, sustainability).
+- Manual demo dataset generator: `scripts/make_test_csv.py` -> `data/test_upload.csv` (holiday + after-hours spikes) loads successfully.
+
+## Remaining (post-MVP)
+
+- XGBoost/weather/next-week forecast.
+- Solar-vs-grid action planner polish.
+- PostgreSQL + durable storage for real deployment.
+- Real campus data validation and pilot.

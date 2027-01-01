@@ -82,3 +82,7 @@ See full [[Workflow#Dev Workflow (build order)]].
 - Resources: [[Resources Needed]]
 - Graph: [[Graph Map]]
 - Hub: [[EnergiSense - Home]]
+
+## Local dev / QA notes (Windows)
+- [x] Windows venv + local smoke test verified (Python 3.12.10, 14/14 checks pass)
+- [x] Reproducible demo test CSV generator (`scripts/make_test_csv.py` -> `data/test_upload.csv`)

@@ -17,6 +17,7 @@ tags: [energisense, roadmap]
 
 ## Phase 2 — Strengthen
 - Better model (XGBoost), weather data, next-week forecast
+- [x] Sustainability report with estimated emissions avoided (shipped in MVP API/UI) -> [[Features#6. Sustainability Report]]
 - Solar-vs-grid full logic + action planner polish -> [[Features#4. Solar-Versus-Grid Recommendation]]
 - Sustainability report with estimated emissions avoided -> [[Features#6. Sustainability Report]]
 - PostgreSQL migration -> [[Tech Stack#Database]]
