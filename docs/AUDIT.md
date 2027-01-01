@@ -7,14 +7,14 @@ Date: 2026-12-28 (local Windows verification)
 | Criterion | Status | Evidence |
 |---|---|---|
 | Upload CSV -> see live insights in minutes | PASS | `POST /api/upload` + dashboard refresh; local smoke test uploads `data/sample_energy.csv` and validates all endpoints (14/14 pass). |
-| Predictions for next-day usage that match the demo dataset | PASS (baseline demo) | Random Forest predictor; trained metrics on holdout: MAE 0.4805 kWh, RMSE 1.1123 kWh (`python -m app.ml.train`). Output labeled `estimated`. |
+| Predictions for next-day usage that match the demo dataset | PASS (baseline demo) | Random Forest predictor using `weather_temp` when present (neutral 24 °C fallback otherwise); 7-day holdout metrics: MAE 0.4669 kWh, RMSE 1.0747 kWh (baseline without weather: 0.4805 / 1.1123); `python -m app.ml.train`. Output labeled `estimated`. |
 | Clear, actionable recommendations tied to buildings/time slots | PASS | Rule-based engine returns building + time_slot + action + rationale + estimated_saving_kwh; recommendations endpoint returns >=3 actions in smoke test. |
 | Honest claims: "estimated" wording until validated on real campus data | PASS | UI labels show "estimated"/"possible"; prediction note is `estimated`; anomalies marked `possible`; sustainability and savings described as estimated. |
 
 ## Honest-claims / risk checks
 
 - **Data:** sample + synthetic demo data only; real campus meter/solar data not yet validated.
-- **Prediction:** baseline model for demo, not production-grade billing/dispatch.
+- **Prediction:** baseline model for demo, not production-grade billing/dispatch. Next-day forecast carries forward the last observed temperature (no weather forecast feed) and uses a neutral 24 °C fallback when `weather_temp` is absent.
 - **Anomalies:** "possible" wastage flags (Isolation Forest + rules), require human/sensor verification.
 - **Recommendations/Sustainability:** transparent rules and fixed emission factor (0.82 kg CO2/kWh); savings/emissions are estimates.
 - **Persistence:** SQLite/local files are MVP/ephemeral on many hosts (per deployment guide).
@@ -28,7 +28,7 @@ Date: 2026-12-28 (local Windows verification)
 
 ## Remaining (post-MVP)
 
-- XGBoost/weather/next-week forecast.
+- XGBoost experiment, real weather forecast feed, next-week forecast.
 - Solar-vs-grid action planner polish.
 - PostgreSQL + durable storage for real deployment.
 - Real campus data validation and pilot.

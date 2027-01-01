@@ -61,10 +61,10 @@ See full [[Workflow#Dev Workflow (build order)]].
 **MVP total:** ~38–54 h focused solo (~10–14 h with AI-assisted scaffolding).
 
 ## Phase 2 — Strengthen (after MVP)
-- [ ] XGBoost experiment + weather feature — You — 3–4 h
+- [ ] XGBoost experiment — You — 3–4 h (weather feature `weather_temp` done for Random Forest; MAE 0.4805 → 0.4669)
 - [ ] Next-week forecast — You — 3 h
 - [ ] Full solar-vs-grid logic + action planner polish — You — 4 h
-- [ ] Sustainability report (estimated emissions avoided) — You — 3 h
+- [x] Sustainability report (estimated emissions avoided) — You — 3 h (`/api/sustainability` + dashboard card)
 - [ ] PostgreSQL migration (SQLAlchemy) — You — 4 h
 
 ## Phase 3 — Pilot / Deploy

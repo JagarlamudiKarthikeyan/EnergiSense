@@ -22,7 +22,11 @@ FEATURE_COLUMNS: List[str] = [
     "lag_1h",
     "lag_24h",
     "rolling_24h_mean",
+    "weather_temp",
 ]
+
+# Neutral temperature fallback when the optional weather column is absent.
+DEFAULT_WEATHER_TEMP = 24.0
 
 
 def _ensure_datetime(df: pd.DataFrame) -> pd.DataFrame:
@@ -92,6 +96,11 @@ def build_features(df: pd.DataFrame) -> Tuple[pd.DataFrame, List[str]]:
     else:
         work["occupancy"] = 0.2
 
+    if "weather_temp" in work.columns:
+        work["weather_temp"] = _coerce_numeric(work["weather_temp"], default=DEFAULT_WEATHER_TEMP)
+    else:
+        work["weather_temp"] = DEFAULT_WEATHER_TEMP
+
     # Stable numeric building encoding. Factorize is deterministic for a
     # given ordering; we sort buildings to make codes stable across runs.
     building_order = sorted(work["building"].astype(str).unique().tolist())
@@ -121,7 +130,7 @@ def build_features(df: pd.DataFrame) -> Tuple[pd.DataFrame, List[str]]:
     work["hour"] = work["hour"].astype(int)
     work["weekday"] = work["weekday"].astype(int)
     work["building_code"] = work["building_code"].astype(int)
-    for col in ["is_holiday", "occupancy", "lag_1h", "lag_24h", "rolling_24h_mean"]:
+    for col in ["is_holiday", "occupancy", "lag_1h", "lag_24h", "rolling_24h_mean", "weather_temp"]:
         work[col] = work[col].astype(float)
 
     return work[FEATURE_COLUMNS].copy(), list(FEATURE_COLUMNS)

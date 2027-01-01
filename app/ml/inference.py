@@ -19,7 +19,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from .features import FEATURE_COLUMNS, build_features
+from .features import DEFAULT_WEATHER_TEMP, FEATURE_COLUMNS, build_features
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = Path(__file__).resolve().parent / "models"
@@ -107,6 +107,10 @@ def _prepare_df(df: pd.DataFrame) -> pd.DataFrame:
         out["occupancy"] = pd.to_numeric(out["occupancy"], errors="coerce").fillna(0.2)
     else:
         out["occupancy"] = 0.2
+    if "weather_temp" in out.columns:
+        out["weather_temp"] = pd.to_numeric(out["weather_temp"], errors="coerce").fillna(DEFAULT_WEATHER_TEMP)
+    else:
+        out["weather_temp"] = DEFAULT_WEATHER_TEMP
 
     out = out.sort_values(["building", "timestamp"]).reset_index(drop=True)
     return out
@@ -211,6 +215,12 @@ def predict_next_day(df: pd.DataFrame) -> Dict[str, Any]:
 
             occupancy = _safe_float(template.get("occupancy", 0.2), 0.2)
             is_holiday = _safe_float(template.get("is_holiday", 0.0), 0.0)
+            # No weather forecast is available: carry forward the most recent
+            # observed temperature as a constant for the estimated target day.
+            weather_temp = _safe_float(
+                tail["weather_temp"].mean() if "weather_temp" in tail.columns else DEFAULT_WEATHER_TEMP,
+                DEFAULT_WEATHER_TEMP,
+            )
             # If template came from a different hour, prefer the generated hour.
             hour = int(hour_ts.hour)
             weekday = int(hour_ts.weekday())
@@ -227,6 +237,7 @@ def predict_next_day(df: pd.DataFrame) -> Dict[str, Any]:
                 "lag_1h": float(last_kwh),
                 "lag_24h": float(lag_24),
                 "rolling_24h_mean": float(rolling_mean),
+                "weather_temp": float(weather_temp),
             }
             X = pd.DataFrame([{c: row.get(c, 0.0) for c in feature_cols}], columns=feature_cols)
             try:
